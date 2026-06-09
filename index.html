@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Token 消耗对比</title>
+    <style>
+      :root {
+        --ink: #f7f1e5;
+        --paper: #efe5d2;
+        --muted: #a7a092;
+        --charcoal: #111316;
+        --graphite: #1a1e22;
+        --line: rgba(247, 241, 229, 0.14);
+        --cool: #77d3ca;
+        --warm: #d99c5a;
+        --red: #e7685a;
+        --green: #88c69d;
+        --shadow: rgba(0, 0, 0, 0.46);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 100%;
+        min-height: 100%;
+        margin: 0;
+      }
+
+      body {
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+        padding: 28px;
+        overflow: hidden;
+        color: var(--ink);
+        font-family: "Aptos", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+        background:
+          radial-gradient(circle at 18% 15%, rgba(119, 211, 202, 0.13), transparent 28%),
+          radial-gradient(circle at 83% 75%, rgba(217, 156, 90, 0.12), transparent 30%),
+          linear-gradient(145deg, #090a0c 0%, #15181b 46%, #22201b 100%);
+      }
+
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.28;
+        background-image:
+          linear-gradient(rgba(247, 241, 229, 0.035) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(247, 241, 229, 0.025) 1px, transparent 1px);
+        background-size: 44px 44px;
+        mask-image: radial-gradient(circle at center, black, transparent 78%);
+      }
+
+      .token-banner {
+        position: relative;
+        width: min(1180px, calc(100vw - 56px));
+        aspect-ratio: 16 / 10.5;
+        min-height: 720px;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        isolation: isolate;
+        cursor: pointer;
+        user-select: none;
+        background:
+          linear-gradient(120deg, rgba(255, 255, 255, 0.065), transparent 22%),
+          linear-gradient(160deg, rgba(20, 23, 25, 0.94), rgba(13, 15, 17, 0.98));
+        box-shadow:
+          0 34px 90px var(--shadow),
+          inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      }
+
+      .token-banner:focus-visible {
+        outline: 2px solid var(--cool);
+        outline-offset: 5px;
+      }
+
+      .token-banner::before,
+      .token-banner::after {
+        content: "";
+        position: absolute;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .token-banner::before {
+        width: 520px;
+        height: 520px;
+        right: -190px;
+        top: -190px;
+        border: 1px solid rgba(247, 241, 229, 0.1);
+        border-radius: 50%;
+        background:
+          radial-gradient(circle, rgba(119, 211, 202, 0.2) 0 1px, transparent 1px),
+          radial-gradient(circle at center, rgba(119, 211, 202, 0.12), transparent 58%);
+        background-size: 22px 22px, auto;
+        transform: rotate(12deg);
+      }
+
+      .token-banner::after {
+        inset: auto 42px 34px 42px;
+        height: 1px;
+        background: linear-gradient(90deg, transparent, rgba(247, 241, 229, 0.3), transparent);
+      }
+
+      .scene {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(350px, 0.72fr);
+        gap: 34px;
+        padding: clamp(30px, 4vw, 58px);
+        opacity: 0;
+        transform: translateX(26px) scale(0.988);
+        transition:
+          opacity 520ms ease,
+          transform 640ms cubic-bezier(0.2, 0.8, 0.2, 1);
+        z-index: 1;
+      }
+
+      .scene.active {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+        z-index: 2;
+      }
+
+      .scene.leaving {
+        transform: translateX(-24px) scale(0.992);
+      }
+
+      .copy {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-width: 0;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        width: fit-content;
+        gap: 10px;
+        margin: 0 0 18px;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      .eyebrow::before {
+        content: "";
+        width: 32px;
+        height: 1px;
+        background: currentColor;
+      }
+
+      h1 {
+        max-width: 650px;
+        margin: 0;
+        color: var(--paper);
+        font-family: Georgia, "Songti SC", "SimSun", serif;
+        font-size: clamp(42px, 5vw, 76px);
+        font-weight: 600;
+        line-height: 1.03;
+        letter-spacing: 0;
+      }
+
+      .subtitle {
+        max-width: 590px;
+        margin: 20px 0 0;
+        color: rgba(247, 241, 229, 0.72);
+        font-size: clamp(16px, 1.5vw, 20px);
+        line-height: 1.8;
+      }
+
+      .formula {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 10px;
+        margin-top: 36px;
+        color: var(--paper);
+      }
+
+      .formula .label {
+        width: 100%;
+        color: var(--muted);
+        font-size: 15px;
+      }
+
+      .formula strong {
+        font-size: clamp(32px, 4vw, 58px);
+        line-height: 1;
+      }
+
+      .formula .expression {
+        color: rgba(247, 241, 229, 0.7);
+        font-size: clamp(18px, 2vw, 28px);
+      }
+
+      .formula .unit {
+        color: var(--muted);
+        font-size: 18px;
+        font-weight: 700;
+      }
+
+      .formula.surface strong {
+        color: var(--green);
+      }
+
+      .formula.real strong {
+        color: var(--red);
+      }
+
+      .detail-panel {
+        align-self: stretch;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-width: 0;
+        min-height: 560px;
+        padding-left: 34px;
+        border-left: 1px solid var(--line);
+      }
+
+      .rows {
+        display: grid;
+        gap: 22px;
+      }
+
+      .token-row {
+        position: relative;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 18px;
+        min-height: 74px;
+        padding: 16px 18px;
+        overflow: hidden;
+        border: 1px solid rgba(247, 241, 229, 0.11);
+        border-radius: 8px;
+        background: rgba(247, 241, 229, 0.045);
+        backdrop-filter: blur(12px);
+      }
+
+      .token-row::before {
+        content: "";
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 4px;
+        background: var(--cool);
+        opacity: 0.8;
+      }
+
+      .token-row.accent::before {
+        background: var(--warm);
+      }
+
+      .token-row.danger::before {
+        background: var(--red);
+      }
+
+      .row-title {
+        display: block;
+        margin-bottom: 6px;
+        color: rgba(247, 241, 229, 0.64);
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      .row-text {
+        margin: 0;
+        color: var(--paper);
+        font-size: clamp(15px, 1.35vw, 18px);
+        line-height: 1.48;
+      }
+
+      .tokens {
+        display: inline-flex;
+        align-items: baseline;
+        justify-content: center;
+        min-width: 94px;
+        color: var(--ink);
+        font-size: clamp(24px, 2.6vw, 38px);
+        font-weight: 900;
+        letter-spacing: 0;
+        white-space: nowrap;
+      }
+
+      .tokens small {
+        margin-left: 4px;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 800;
+      }
+
+      .split {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+
+      .micro {
+        display: grid;
+        min-height: 118px;
+        padding: 18px;
+        border: 1px solid rgba(247, 241, 229, 0.1);
+        border-radius: 8px;
+        background:
+          linear-gradient(180deg, rgba(247, 241, 229, 0.06), rgba(247, 241, 229, 0.025));
+      }
+
+      .micro .row-title {
+        margin: 0;
+      }
+
+      .micro p {
+        margin: 10px 0 18px;
+        color: rgba(247, 241, 229, 0.76);
+        font-size: 14px;
+        line-height: 1.52;
+      }
+
+      .micro .tokens {
+        justify-content: flex-start;
+        color: var(--warm);
+      }
+
+      .comparison {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        gap: 14px;
+        margin-top: 22px;
+      }
+
+      .metric {
+        min-height: 92px;
+        padding: 16px;
+        border: 1px solid rgba(247, 241, 229, 0.1);
+        border-radius: 8px;
+        background: rgba(6, 7, 8, 0.36);
+      }
+
+      .metric span {
+        display: block;
+        margin-bottom: 8px;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      .metric strong {
+        color: var(--paper);
+        font-size: clamp(24px, 2.5vw, 38px);
+        line-height: 1;
+      }
+
+      .metric.real strong {
+        color: var(--red);
+      }
+
+      .arrow {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        color: var(--warm);
+        font-size: 26px;
+        font-weight: 400;
+      }
+
+      .nav {
+        position: absolute;
+        left: 50%;
+        bottom: 24px;
+        z-index: 5;
+        display: flex;
+        gap: 10px;
+        transform: translateX(-50%);
+      }
+
+      .dot {
+        width: 34px;
+        height: 4px;
+        border: 0;
+        border-radius: 999px;
+        padding: 0;
+        background: rgba(247, 241, 229, 0.2);
+        cursor: pointer;
+      }
+
+      .dot.active {
+        background: var(--paper);
+      }
+
+      .ratio-badge {
+        position: absolute;
+        top: 28px;
+        right: 30px;
+        z-index: 5;
+        display: inline-flex;
+        align-items: baseline;
+        gap: 8px;
+        padding: 10px 13px;
+        border: 1px solid rgba(247, 241, 229, 0.13);
+        border-radius: 8px;
+        color: rgba(247, 241, 229, 0.7);
+        background: rgba(8, 9, 10, 0.42);
+        backdrop-filter: blur(14px);
+      }
+
+      .ratio-badge strong {
+        color: var(--red);
+        font-size: 22px;
+      }
+
+      .real-mode .ratio-badge {
+        border-color: rgba(231, 104, 90, 0.34);
+      }
+
+      .surface-mode .ratio-badge strong {
+        color: var(--green);
+      }
+
+      @media (max-width: 880px) {
+        body {
+          padding: 16px;
+          overflow: auto;
+        }
+
+        .token-banner {
+          width: min(100%, 620px);
+          min-height: 760px;
+          aspect-ratio: auto;
+        }
+
+        .scene {
+          grid-template-columns: 1fr;
+          gap: 24px;
+          padding: 76px 22px 68px;
+        }
+
+        .copy {
+          justify-content: start;
+        }
+
+        .detail-panel {
+          padding-left: 0;
+          border-left: 0;
+        }
+
+        .split,
+        .comparison {
+          grid-template-columns: 1fr;
+        }
+
+        .arrow {
+          width: 100%;
+          height: 20px;
+          transform: rotate(90deg);
+        }
+
+        .token-row {
+          grid-template-columns: 1fr;
+          gap: 10px;
+        }
+
+        .tokens {
+          justify-content: flex-start;
+        }
+
+        .ratio-badge {
+          top: 18px;
+          right: 18px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .scene {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main
+      class="token-banner surface-mode"
+      id="banner"
+      tabindex="0"
+      role="button"
+      aria-label="Token 消耗对比"
+    >
+      <div class="ratio-badge">
+        <span>差异</span>
+        <strong id="ratioText">表面</strong>
+      </div>
+
+      <section class="scene active" data-scene="surface" aria-hidden="false">
+        <div class="copy">
+          <div>
+            <p class="eyebrow">Visible Consumption</p>
+            <h1>你以为的 token 消耗</h1>
+            <p class="subtitle">
+              屏幕上只出现了用户问题和最终回答，所以看起来只是一次轻量对话。
+            </p>
+          </div>
+
+          <div class="formula surface">
+            <span class="label">你看到的总消耗</span>
+            <span class="expression">12 + 115 =</span>
+            <strong>127</strong>
+            <span class="unit">tokens</span>
+          </div>
+        </div>
+
+        <aside class="detail-panel">
+          <div class="rows">
+            <article class="token-row">
+              <div>
+                <span class="row-title">问题</span>
+                <p class="row-text">今天天气怎么样？</p>
+              </div>
+              <strong class="tokens">12<small>tokens</small></strong>
+            </article>
+
+            <article class="token-row accent">
+              <div>
+                <span class="row-title">输出</span>
+                <p class="row-text">今天阴转小雨，气温在20°C~27°C之间，湿度较高。</p>
+              </div>
+              <strong class="tokens">115<small>tokens</small></strong>
+            </article>
+          </div>
+        </aside>
+      </section>
+
+      <section class="scene" data-scene="real" aria-hidden="true">
+        <div class="copy">
+          <div>
+            <p class="eyebrow">Actual Consumption</p>
+            <h1>实际上的 token 消耗</h1>
+            <p class="subtitle">
+              工具调用前后还有系统提示词与工具定义，它们不一定展示给用户，却同样进入真实消耗。
+            </p>
+          </div>
+
+          <div class="formula real">
+            <span class="label">实际上的总消耗</span>
+            <span class="expression">12 + 800 + 980 + 115 =</span>
+            <strong>1907</strong>
+            <span class="unit">tokens</span>
+          </div>
+        </div>
+
+        <aside class="detail-panel">
+          <div class="rows">
+            <article class="token-row">
+              <div>
+                <span class="row-title">问题</span>
+                <p class="row-text">今天天气怎么样？</p>
+              </div>
+              <strong class="tokens">12<small>tokens</small></strong>
+            </article>
+
+            <div class="split">
+              <article class="micro">
+                <span class="row-title">工具内部 · 系统提示词</span>
+                <p>你是一个天气助手，功能：提供天气查询信息，......</p>
+                <strong class="tokens">800<small>tokens</small></strong>
+              </article>
+
+              <article class="micro">
+                <span class="row-title">工具内部 · 工具定义</span>
+                <p>search_weather() - 调用天气API，返回天气数据Json{温度、湿度}</p>
+                <strong class="tokens">980<small>tokens</small></strong>
+              </article>
+            </div>
+
+            <article class="token-row accent">
+              <div>
+                <span class="row-title">输出</span>
+                <p class="row-text">今天阴转小雨，气温在20°C~27°C之间，湿度较高。</p>
+              </div>
+              <strong class="tokens">115<small>tokens</small></strong>
+            </article>
+
+            <div class="comparison" aria-hidden="true">
+              <div class="metric">
+                <span>表面消耗</span>
+                <strong>127</strong>
+              </div>
+              <div class="arrow">→</div>
+              <div class="metric real">
+                <span>真实消耗</span>
+                <strong>1907</strong>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </section>
+
+      <nav class="nav" aria-label="页面切换">
+        <button class="dot active" type="button" aria-label="表面消耗" data-go="surface"></button>
+        <button class="dot" type="button" aria-label="真实消耗" data-go="real"></button>
+      </nav>
+    </main>
+
+    <script>
+      const banner = document.querySelector("#banner");
+      const scenes = [...document.querySelectorAll(".scene")];
+      const dots = [...document.querySelectorAll(".dot")];
+      const ratioText = document.querySelector("#ratioText");
+      let current = "surface";
+
+      function showScene(next) {
+        if (next === current) return;
+
+        const activeScene = scenes.find((scene) => scene.dataset.scene === current);
+        const nextScene = scenes.find((scene) => scene.dataset.scene === next);
+
+        activeScene.classList.add("leaving");
+        activeScene.classList.remove("active");
+        activeScene.setAttribute("aria-hidden", "true");
+
+        nextScene.classList.remove("leaving");
+        nextScene.classList.add("active");
+        nextScene.setAttribute("aria-hidden", "false");
+
+        dots.forEach((dot) => dot.classList.toggle("active", dot.dataset.go === next));
+        banner.classList.toggle("real-mode", next === "real");
+        banner.classList.toggle("surface-mode", next === "surface");
+        ratioText.textContent = next === "real" ? "15.0x" : "表面";
+        current = next;
+      }
+
+      function toggleScene() {
+        showScene(current === "surface" ? "real" : "surface");
+      }
+
+      banner.addEventListener("click", toggleScene);
+      banner.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          toggleScene();
+        }
+      });
+
+      dots.forEach((dot) => {
+        dot.addEventListener("click", (event) => {
+          event.stopPropagation();
+          showScene(dot.dataset.go);
+        });
+      });
+    </script>
+  </body>
+</html>
